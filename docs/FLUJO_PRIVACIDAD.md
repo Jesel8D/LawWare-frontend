@@ -1,13 +1,14 @@
-# Flujo de privacidad previsto
+# Flujo de privacidad y aceptación para registro
 
-1. Mostrar el contenido y la versión del aviso que el backend registre como presentado. La presentación prueba puesta a disposición, no lectura ni comprensión.
-2. Permitir una decisión explícita por cada finalidad consentible, incluyendo aceptación o rechazo, y enviar la decisión al backend para su confirmación transaccional.
-3. Tras autenticación validada por backend, vincular el prerregistro mediante el mecanismo de sesión y secreto que acuerde el equipo; la interfaz no debe tratar un UUID público como prueba de titularidad.
-4. Permitir solicitar una revocación parcial que identifique la autorización original. Mostrar su resultado confirmado por backend.
-5. Resolver estados de carga y error sin exponer secretos ni afirmar que una operación fallida fue confirmada.
+1. Consultar el aviso simplificado vigente y registrar su presentación antes de mostrar las decisiones.
+2. Solicitar una elección explícita por cada finalidad que requiera consentimiento. No preseleccionar aceptación; el rechazo de una finalidad opcional no bloquea el registro académico.
+3. Después de confirmar las decisiones, pedir por separado que la persona indique que leyó y acepta el aviso de privacidad y los Términos y Condiciones de uso.
+4. Mantener la aceptación en una cookie HttpOnly firmada, ligada a la sesión de prerregistro y a las versiones exactas de ambos documentos. La cookie vence junto con la sesión provisional, a las 24 horas.
+5. Solo entonces permitir continuar a Auth0. Al volver, comprobar la firma y las versiones antes de llamar al backend para vincular la identidad verificada. El backend exige además `acepta_legal: true` y vincula usando el `sub` verificado.
+6. Confirmar estado y permisos del backend antes de abrir el dashboard. No asignar roles desde el navegador.
+
+La aceptación firmada se usa como una barrera temporal del flujo; no se guarda como evidencia jurídica permanente en la base de datos. La presentación del aviso y las decisiones por finalidad mantienen su persistencia canónica separada. La demo `/demo/registro/aviso` usa datos sintéticos y no acredita una operación real.
 
 ## Estado de esta fase
 
-El recorrido `/demo/registro/aviso` está **implementado con datos sintéticos**, solo en desarrollo. El aviso y las finalidades son ejemplos explícitamente no aprobados. La opción opcional inicia sin decisión; elegir aceptar o rechazar permite una revisión temporal en memoria, pero el botón de guardar está deshabilitado. Continuar a vinculación no registra ni confirma nada. Mostrar la página no evidencia una presentación persistida.
-
-La lectura autorizada de un aviso configurado está implementada experimentalmente, sujeta al SQL propuesto no aprobado; mostrarlo no registra presentación. El registro de presentación, decisiones, vinculación, consulta de estados distintos de ACTIVO, historial, revocación y confirmación transaccional siguen sin endpoint implementado. El contenido legal, finalidades y reglas requieren aprobación. No se puede inferir registro pendiente de un 401 o 403. Consulte [contratos](api/CONTRATOS.md) y [decisiones generales](https://github.com/Jesel8D/LawWare-context/blob/main/decisions/DECISIONES_PENDIENTES.md).
+El registro sigue limitado al laboratorio integrado local. No habilitarlo en producción ni tratar estas comprobaciones como validación legal o aprobación de despliegue. La prueba de una identidad nueva con Auth0 real queda pendiente; las pruebas automatizadas simulan el backend y verifican el bloqueo de la vinculación cuando falta una aceptación válida.

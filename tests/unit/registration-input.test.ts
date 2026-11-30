@@ -18,7 +18,7 @@ it('rechaza un rol enviado por el visitante antes de llamar servicios', async ()
 
 it('permite reanudar la presentación guardada aunque ya no haya aviso vigente', async () => {
   vi.stubEnv('NODE_ENV','development'); process.env.LAWWARE_PRIVACY_LAB='1'; process.env.LAWWARE_OPEN_ACADEMIC_REGISTRATION='1'; process.env.LAWWARE_LAB_ENV='integrado'; process.env.LAWWARE_BACKEND_URL='http://127.0.0.1:3001';
-  const session={aviso:{version:'0-lab'},confirmado:true,decisiones_requeridas:true,decisiones:[],entorno:'LABORATORIO'};
+  const session={aviso:{id_aviso:'00000000-0000-4000-8000-000000000001',version:'1.1'},confirmado:true,decisiones_requeridas:true,decisiones:[],entorno:'DESARROLLO_LOCAL',aceptacion_legal:false};
   const fetcher=vi.fn().mockResolvedValueOnce(Response.json({status:'ok',lab:'integrado'})).mockResolvedValueOnce(Response.json(session)); vi.stubGlobal('fetch',fetcher);
   const request=new NextRequest('http://localhost:3000/api/lab-registration',{headers:{cookie:`lawware_lab_preregistration=${'x'.repeat(43)}`}});
   const result=await GET(request);
