@@ -37,6 +37,8 @@ test('sin sesión real la identidad está cerrada y el acceso no está configura
   expect((await request.post('/api/vertical/lessons/95000000-0000-4000-8000-000000000001/progress',{data:{estado:'COMPLETADA'}})).status()).toBe(403);
 });
 test('privacidad comunica la disponibilidad pendiente sin registrar consentimiento', async ({ page }) => {
+  await page.goto('/privacidad'); await expect(page.getByRole('heading',{name:'Aviso integral'})).toBeVisible(); await expect(page.getByText('Servicio de privacidad pendiente')).toBeVisible();
+  await page.goto('/registro'); await expect(page.getByRole('link',{name:'Consultar aviso integral'})).toBeVisible();
   await page.goto('/cuenta/aviso');
   await expect(page.getByText('Servicio de privacidad pendiente')).toBeVisible();
   await expect(page.getByText(/No se ha registrado la presentación/)).toBeVisible();

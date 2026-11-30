@@ -14,7 +14,7 @@ test('gestiona borradores mediante un BFF simulado',async({page})=>{
     if(path===`/api/admin/lessons/${vid}`&&method==='PATCH'){lessons=[{...lessons[0],...req.postDataJSON()}];return route.fulfill({json:lessons[0]});}
     return route.fulfill({status:404,json:{error:'NOT_FOUND'}});
   });
-  const origin=process.env.LAWWARE_TEST_FRONTEND_ORIGIN??'http://127.0.0.1:3000';await page.goto(`${origin}/administracion`);
+  const origin=process.env.LAWWARE_TEST_FRONTEND_ORIGIN??'http://127.0.0.1:3210';await page.goto(`${origin}/administracion`);
   await page.getByLabel('Título').fill('Módulo sintético');await page.getByLabel('Descripción').fill('Descripción de prueba');await page.getByRole('button',{name:'Guardar módulo'}).click();
   await expect(page.getByText('Operación guardada en PostgreSQL.')).toBeVisible();await page.getByRole('button',{name:'Consultar y gestionar'}).click();
   const lessonForm=page.locator('form').filter({has:page.getByRole('heading',{name:'Crear lección'})});await lessonForm.getByLabel('Título').fill('Lección sintética');await lessonForm.getByLabel('Contenido').fill('Contenido de prueba');await lessonForm.getByRole('button',{name:'Guardar lección'}).click();

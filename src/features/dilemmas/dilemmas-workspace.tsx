@@ -19,11 +19,15 @@ async function api<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
     cache: 'no-store',
     ...(body !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   });
-  if (!r.ok) throw new Error(String(r.status));
+  if (!r.ok) {
+    const payload = await r.json().catch(() => null) as { error?: string } | null;
+    throw new Error(payload?.error ?? String(r.status));
+  }
   return r.json() as Promise<T>;
 }
 
 function errorText(error: string): string {
+  if (error === 'DILEMMA_CONSENT_REQUIRED') return 'No se guard\u00f3 la respuesta individual porque no hay consentimiento vigente para conservarla. El resto de las funciones acad\u00e9micas sigue disponible.';
   if (error === '401') return 'Inicia sesión para continuar.';
   if (error === '403') return 'No tienes autorización para esta operación.';
   if (error === '404') return 'No se encontró el caso publicado.';

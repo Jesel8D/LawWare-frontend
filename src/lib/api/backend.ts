@@ -50,8 +50,9 @@ export async function getProgress(token: string) { return parse(z.object({ items
 export async function setProgress(token: string, id: string, estado: 'EN_PROGRESO' | 'COMPLETADA') { return parse(progressSchema, await request(`/api/v1/academic/lessons/${encodeURIComponent(id)}/progress`, token, { estado })); }
 const noticeSchema = z.object({ id_aviso:z.string().uuid(), tipo_aviso:z.string(), version:z.string(), contenido:z.string(), fecha_vigencia:z.string().nullable(), finalidades:z.array(z.object({ id_finalidad:z.string().uuid(), nombre:z.string(), descripcion:z.string(), es_necesaria_servicio:z.boolean(), requiere_consentimiento:z.boolean(), orden:z.number() })) });
 export async function getNotice(token: string, type: 'INTEGRAL'|'SIMPLIFICADO'|'CORTO') { return parse(noticeSchema, await request(`/api/v1/privacy/notices/current?type=${encodeURIComponent(type)}`, token)); }
+export async function getPublicNotice(type: 'INTEGRAL'|'SIMPLIFICADO'|'CORTO') { return parse(noticeSchema.extend({ entorno:z.enum(['LABORATORIO','PUBLICADO']) }), await request(`/api/v1/privacy/notices/current?type=${encodeURIComponent(type)}`)); }
 export async function getLabNotice() {
-  return parse(noticeSchema.extend({ entorno: z.literal('LABORATORIO') }), await request('/api/v1/privacy/notices/current?type=INTEGRAL'));
+  return getPublicNotice('INTEGRAL');
 }
 export async function getLabAccount(token:string) {
   return parse(z.object({estado:z.enum(['NO_VINCULADA','PENDIENTE_REGISTRO','ACTIVO','BLOQUEADO','INACTIVO','ANONIMIZADO'])}),await request('/api/v1/privacy/lab/account',token));
@@ -77,6 +78,10 @@ export async function dilemmaRequest(path:string,method:'GET'|'POST',token:strin
   if(!/^(?:|[0-9a-f-]{36}\/start|sessions\/[0-9a-f-]{36}(?:\/decisions)?)$/i.test(path))throw new BackendError(400,'INVALID_INPUT');
   let response:Response;
   try{await verifyLab();response=await fetch(`${baseUrl()}/api/v1/dilemmas${path?'/'+path:''}`,{method,headers:{Authorization:`Bearer ${token}`,...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});}catch(error){if(error instanceof BackendError)throw error;throw new BackendError(503,'BACKEND_UNAVAILABLE');}
-  if(!response.ok)throw new BackendError(response.status,'BACKEND_REJECTED');
+  if(!response.ok){
+    const payload=await response.json().catch(()=>null) as {error?:string}|null;
+    const code=payload?.error==='DILEMMA_CONSENT_REQUIRED'?'DILEMMA_CONSENT_REQUIRED':'BACKEND_REJECTED';
+    throw new BackendError(response.status,code);
+  }
   try{return await response.json() as unknown;}catch{throw new BackendError(502,'INVALID_BACKEND_RESPONSE');}
 }
