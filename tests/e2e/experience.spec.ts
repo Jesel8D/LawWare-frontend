@@ -16,7 +16,8 @@ test('escenarios múltiples y acceso directo restringido', async ({ page }) => {
   await page.goto('/demo/toString/dashboard'); await expect(page.getByText('No encontramos esta página.')).toBeVisible();
   await page.goto('/demo/multiples/cuenta'); await expect(page.getByRole('button', { name: /Consultar historial/ })).toBeDisabled(); await expect(page.getByRole('button', { name: /Solicitar revocación/ })).toBeDisabled();
   await page.goto('/administracion'); await expect(page.getByRole('alert').filter({ hasText: 'No fue posible conectar con el servicio' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Navegación autorizada' }).getByRole('link', { name: 'Administración' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Crear módulo' })).toHaveCount(0);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Módulos y lecciones' })).toHaveCount(0);
 });
 test('estados de cuenta y errores no conceden permisos', async ({ page }) => {
   for (const id of ['visitante','pendiente','bloqueado','inactivo','anonimizado','error_auth','error_privacidad']) { await page.goto(`/demo/${id}/dashboard`); await expect(page.getByText('MODO DEMOSTRACIÓN')).toBeVisible(); await expect(page.getByRole('navigation', { name: 'Navegación de capacidades' }).getByRole('link', { name: 'Administración' })).toHaveCount(0); }

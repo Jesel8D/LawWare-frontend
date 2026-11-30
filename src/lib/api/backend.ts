@@ -14,16 +14,30 @@ function baseUrl() {
   if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') throw new BackendError(503, 'INVALID_BACKEND_URL');
   return url.origin;
 }
+async function verifyLab() {
+  const expected = process.env.LAWWARE_LAB_ENV;
+  if (!expected) return;
+  if (!['academico', 'registro','administracion','usuarios-dilemas','integrado'].includes(expected) || process.env.NODE_ENV !== 'development') throw new BackendError(503, 'LAB_CONFIGURATION_INVALID');
+  const response = await fetch(`${baseUrl()}/health`, { cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000) });
+  const health = await response.json() as { lab?:string };
+  if (!response.ok || health.lab !== expected) throw new BackendError(503, 'LAB_MISMATCH');
+}
 async function request(path: string, token?: string, body?: object) {
   let response: Response;
-  try { response = await fetch(`${baseUrl()}${path}`, { method: body ? 'POST' : 'GET', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) }); }
+  try { await verifyLab(); response = await fetch(`${baseUrl()}${path}`, { method: body ? 'POST' : 'GET', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) }); }
   catch (error) { if (error instanceof BackendError) throw error; throw new BackendError(503, 'BACKEND_UNAVAILABLE'); }
   if (!response.ok) throw new BackendError(response.status, 'BACKEND_REJECTED');
   try { return await response.json(); } catch { throw new BackendError(502, 'INVALID_BACKEND_RESPONSE'); }
 }
 export async function getHealth() { const parsed = health.safeParse(await request('/health')); if (!parsed.success) throw new BackendError(502, 'INVALID_BACKEND_RESPONSE'); return parsed.data; }
 export async function getIdentity(token: string): Promise<Identity> { const parsed = identity.safeParse(await request('/api/v1/auth/me', token)); if (!parsed.success) throw new BackendError(502, 'INVALID_BACKEND_RESPONSE'); return parsed.data; }
-const cap = z.object({ roles: z.array(z.string()), capabilities: z.array(z.enum(['ACADEMIC_READ','ACADEMIC_PROGRESS','CONTENT_MANAGE','ADMIN_ACCESS','PRIVACY_NOTICE_READ'])) });
+export async function getOwnProfile(token: string) {
+  const schema = z.object({ nombre: z.string(), correo: z.string(), estado: z.literal('ACTIVO') });
+  const result = schema.safeParse(await request('/api/v1/users/me', token));
+  if (!result.success) throw new BackendError(502, 'INVALID_BACKEND_RESPONSE');
+  return result.data;
+}
+const cap = z.object({ roles: z.array(z.string()), capabilities: z.array(z.enum(['ACADEMIC_READ','ACADEMIC_PROGRESS','CONTENT_MANAGE','ADMIN_ACCESS','PRIVACY_NOTICE_READ','ADMIN_CONTENT_READ','ADMIN_MODULE_CREATE','ADMIN_MODULE_EDIT','ADMIN_LESSON_CREATE','ADMIN_LESSON_EDIT','ADMIN_CONTENT_PUBLISH','ADMIN_USERS_READ','ADMIN_USERS_ACTIVATE','ADMIN_ROLES_READ','DILEMMA_READ','DILEMMA_RESPOND','ADMIN_DILEMMA_READ','ADMIN_DILEMMA_CREATE','ADMIN_DILEMMA_EDIT','ADMIN_DILEMMA_PUBLISH'])) });
 const moduleSchema = z.object({ id_modulo: z.string().uuid(), titulo: z.string(), descripcion: z.string(), nivel: z.string(), orden: z.number() });
 const lessonSchema = z.object({ id_leccion_version: z.string().uuid(), id_leccion: z.string().uuid(), titulo: z.string(), orden: z.number().optional(), id_modulo: z.string().uuid().optional(), contenido: z.string().optional() });
 const progressSchema = z.object({ id_leccion_version: z.string().uuid(), estado: z.enum(['EN_PROGRESO','COMPLETADA']), fecha_inicio: z.string().nullable(), fecha_completado: z.string().nullable() });
@@ -36,3 +50,33 @@ export async function getProgress(token: string) { return parse(z.object({ items
 export async function setProgress(token: string, id: string, estado: 'EN_PROGRESO' | 'COMPLETADA') { return parse(progressSchema, await request(`/api/v1/academic/lessons/${encodeURIComponent(id)}/progress`, token, { estado })); }
 const noticeSchema = z.object({ id_aviso:z.string().uuid(), tipo_aviso:z.string(), version:z.string(), contenido:z.string(), fecha_vigencia:z.string().nullable(), finalidades:z.array(z.object({ id_finalidad:z.string().uuid(), nombre:z.string(), descripcion:z.string(), es_necesaria_servicio:z.boolean(), requiere_consentimiento:z.boolean(), orden:z.number() })) });
 export async function getNotice(token: string, type: 'INTEGRAL'|'SIMPLIFICADO'|'CORTO') { return parse(noticeSchema, await request(`/api/v1/privacy/notices/current?type=${encodeURIComponent(type)}`, token)); }
+export async function getLabNotice() {
+  return parse(noticeSchema.extend({ entorno: z.literal('LABORATORIO') }), await request('/api/v1/privacy/notices/current?type=INTEGRAL'));
+}
+export async function getLabAccount(token:string) {
+  return parse(z.object({estado:z.enum(['NO_VINCULADA','PENDIENTE_REGISTRO','ACTIVO','BLOQUEADO','INACTIVO','ANONIMIZADO'])}),await request('/api/v1/privacy/lab/account',token));
+}
+export async function labRegistration(path: 'presentation'|'session'|'decisions'|'link'|'readiness', secret: string, body?: object, token?: string) {
+  let response: Response;
+  try {
+    await verifyLab();
+    response = await fetch(`${baseUrl()}/api/v1/privacy/lab/${path}`, { method: body ? 'POST' : 'GET', headers: { 'X-Lab-Session': secret, ...(token ? { Authorization:`Bearer ${token}` } : {}), ...(body ? { 'Content-Type':'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000) });
+  } catch (error) { if (error instanceof BackendError) throw error; throw new BackendError(503, 'BACKEND_UNAVAILABLE'); }
+  if (!response.ok) throw new BackendError(response.status, 'BACKEND_REJECTED');
+  try { return await response.json() as unknown; } catch { throw new BackendError(502, 'INVALID_BACKEND_RESPONSE'); }
+}
+export async function adminRequest(path:string, method:'GET'|'POST'|'PATCH', token:string, body?:unknown, query='') {
+  if (!/^session-state$|^modules(?:\/summary|\/[0-9a-f-]{36}(?:\/lessons|\/publish)?)?$|^lessons\/[0-9a-f-]{36}(?:\/publish)?$|^users(?:\/summary|\/[0-9a-f-]{36}(?:\/roles|\/activate)?)?$|^dilemmas(?:\/[0-9a-f-]{36}(?:\/publish)?)?$/i.test(path) || (query && path!=='users')) throw new BackendError(400,'INVALID_INPUT');
+  let response:Response;
+  try { await verifyLab(); response=await fetch(`${baseUrl()}/api/v1/admin/${path}${query}`,{method,headers:{Authorization:`Bearer ${token}`,...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)}); }
+  catch(error){if(error instanceof BackendError)throw error;throw new BackendError(503,'BACKEND_UNAVAILABLE');}
+  if(!response.ok)throw new BackendError(response.status,'BACKEND_REJECTED');
+  try{return await response.json() as unknown;}catch{throw new BackendError(502,'INVALID_BACKEND_RESPONSE');}
+}
+export async function dilemmaRequest(path:string,method:'GET'|'POST',token:string,body?:unknown) {
+  if(!/^(?:|[0-9a-f-]{36}\/start|sessions\/[0-9a-f-]{36}(?:\/decisions)?)$/i.test(path))throw new BackendError(400,'INVALID_INPUT');
+  let response:Response;
+  try{await verifyLab();response=await fetch(`${baseUrl()}/api/v1/dilemmas${path?'/'+path:''}`,{method,headers:{Authorization:`Bearer ${token}`,...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});}catch(error){if(error instanceof BackendError)throw error;throw new BackendError(503,'BACKEND_UNAVAILABLE');}
+  if(!response.ok)throw new BackendError(response.status,'BACKEND_REJECTED');
+  try{return await response.json() as unknown;}catch{throw new BackendError(502,'INVALID_BACKEND_RESPONSE');}
+}

@@ -1,2 +1,3 @@
 import { RealNotice } from '@/features/privacy/real-notice';
-export default function NoticePage() { return <RealNotice/>; }
+import { demoEnabled } from '@/lib/demo';
+export default function NoticePage() { return <RealNotice demo={demoEnabled()}/>; }

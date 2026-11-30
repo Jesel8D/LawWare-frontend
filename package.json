@@ -4,6 +4,7 @@
   "description": "Interfaz modular LawWare",
   "scripts": {
     "dev": "next dev",
+    "dev:integrado": "powershell.exe -ExecutionPolicy Bypass -File ../LawWare-backend/scripts/start-local-lab.ps1 -Entorno integrado -Servicio frontend",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
