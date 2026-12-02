@@ -16,6 +16,13 @@ export const scenarios: Record<string, Scenario> = {
   error_privacidad: { label: 'Error de privacidad', status: 'PENDIENTE_REGISTRO', capabilities: [], message: 'El servicio de privacidad no está disponible. No se registró ninguna decisión.' },
 };
 export function demoEnabled() { return process.env.NODE_ENV === 'development' && process.env.LAWWARE_DEMO === '1'; }
+export const registrationSteps = [
+  { id: 'aviso', label: 'Aviso de privacidad' },
+  { id: 'finalidades', label: 'Decisiones por finalidad' },
+  { id: 'revision', label: 'Revisión de decisiones' },
+  { id: 'vinculacion', label: 'Vinculación de cuenta' },
+] as const;
+
 export const sections = [
   { href: 'dashboard', label: 'Resumen', capability: null },
   { href: 'aprendizaje', label: 'Mi aprendizaje', capability: 'learn' },

@@ -1,10 +1,10 @@
 # LawWare Frontend
 
-Frontend modular con Next.js App Router, React y TypeScript. El laboratorio integrado habilita en desarrollo el registro experimental, el aviso y decisiones sintéticas, la cuenta, el panel administrativo y el vertical académico/dilemas mediante el BFF. El SDK Auth0 gestiona la sesión y los tokens en servidor. El recorrido académico Auth0 previo y el recorrido de dilemas fueron comprobados manualmente; la prueba de registro de una identidad nueva con Auth0 sigue pendiente. Las propuestas SQL no están aprobadas ni se modificó el modelo canónico. LawWare v2.1 permanece **validado en desarrollo local, con observaciones**, sin aprobación de producción.
+Frontend modular con Next.js App Router, React y TypeScript. Esta etapa se ejecuta de forma independiente para revisar el recorrido visual.
 
 ## Inicio local
 
-Requisitos: Node 24 y npm. En PowerShell de Windows, use `npm.cmd` si la política de ejecución bloquea `npm.ps1`.
+Se requiere Node.js 24.15.0 o posterior dentro de la serie 24 y npm. En PowerShell de Windows, use `npm.cmd` si la política de ejecución bloquea `npm.ps1`.
 
 ```powershell
 npm.cmd ci
@@ -15,6 +15,8 @@ npm.cmd run dev
 Abra `http://localhost:3000`. `.env.local` está ignorado. El ejemplo activa `LAWWARE_DEMO=1` y solo muestra datos sintéticos en `next dev`. La demostración se deshabilita por código en producción, incluso si se establece esa variable. No crea una sesión Auth0 ni autoriza operaciones.
 
 El botón «Comenzar» abre el recorrido de demostración cuando está habilitado; desde Acceso puede abrirse un panel sintético. Cambie de escenario para revisar visitante, pendiente, estudiante, gestión de contenido, administración, múltiples capacidades, bloqueado, inactivo, anonimizado y errores. Las decisiones se mantienen únicamente para previsualización y nunca se envían ni se presentan como guardadas.
+
+Con LAWWARE_DEMO=1, abre /demo para acceder a cada paso de registro y a las secciones de cada escenario.
 
 ## Verificación
 
@@ -34,7 +36,7 @@ También se puede usar Chrome instalado estableciendo `PLAYWRIGHT_CHROME_PATH` a
 
 Las rutas reales `/dashboard`, `/aprendizaje` y sus lecciones usan `/api/vertical/*`, que conserva el token en servidor y consulta capacidades, módulos y progreso del backend. Las escrituras verifican origen y sesión; la navegación no concede permisos. El procedimiento del laboratorio integrado está en `LawWare-backend/docs/development/GUIA_REGISTRO_INTEGRADO_LAB.md` del repositorio hermano.
 
-El laboratorio integrado local usa `LawWare-backend/scripts/start-local-lab.ps1 -Entorno integrado`; no crees ni limpies bases durante la demostración. `/registro` presenta el aviso simplificado vigente, pide decisiones explícitas por finalidad y exige aceptar por separado el aviso y los Términos y Condiciones antes de continuar con Auth0. La vinculación verifica esas aceptaciones en el BFF y en el backend; la cookie firmada vence con la sesión de prerregistro y no es evidencia jurídica permanente. El flujo sigue limitado al laboratorio local, la prueba de una identidad nueva con Auth0 real está pendiente y no permite alta administrativa.
+El laboratorio integrado local usa `LawWare-backend/scripts/start-local-lab.ps1 -Entorno integrado`; no crees ni limpies bases durante la demostración. `/registro` presenta el aviso simplificado de laboratorio y, después de decisiones explícitas y verificación Auth0, el backend puede activar automáticamente solo el rol académico mínimo. El flujo se encuentra limitado al laboratorio local: aviso legal, política institucional y prueba de una identidad nueva siguen pendientes. El formulario no permite alta administrativa.
 
 - [Arquitectura y matriz de capacidades](docs/architecture/ARQUITECTURA.md)
 - [Diseño, rutas y componentes](docs/design/SISTEMA_VISUAL.md)
