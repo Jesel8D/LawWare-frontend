@@ -46,6 +46,8 @@ Las pruebas unitarias cubren contratos y respuestas simuladas. Las pruebas E2E d
 
 ## Estado para uso real
 
+Consulta el [estado técnico actual y los pendientes externos](../LawWare-context/reports/ESTADO_ACTUAL_2026-12-02.md) antes de habilitar una instancia para personas.
+
 El acceso local está implementado, pero este repositorio no tiene conexión configurada a una base persistente ni una instancia activa del backend. La migración v2.2 sigue como candidata. Antes de incorporar personas se requieren una base autorizada y persistente, el aviso institucional vigente aprobado, configuración segura de secretos y transporte, verificación de correo y el flujo operativo de activación. Actualmente las cuentas nuevas quedan pendientes de activación y no reciben permisos académicos automáticamente. No hay despliegue ni aprobación de producción.
 
 ## Documentación

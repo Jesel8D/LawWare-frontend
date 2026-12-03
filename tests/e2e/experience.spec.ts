@@ -33,7 +33,7 @@ test('navegación por teclado y diseño móvil sin desbordamiento', async ({ pag
 });
 test('refluye sin desplazamiento horizontal al 200 por ciento', async ({page})=>{
   await page.setViewportSize({width:640,height:900});
-  for(const path of ['/','/registro','/demo/registro/aviso']){
+  for(const path of ['/','/acceso','/registro','/privacidad','/terminos-y-condiciones','/demo/registro/aviso','/demo/multiples/dashboard']){
     await page.goto(path);
     await expect(page.getByRole('heading',{level:1}).first()).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
@@ -64,9 +64,9 @@ test('el acceso real no cambia aunque la demostración visual esté habilitada',
   await expect(page.getByText(/Modo demo:/)).toHaveCount(0);
 });
 test('comprobaciones automáticas esenciales de accesibilidad', async ({ page }) => {
-  for (const path of ['/', '/demo/registro/aviso', '/demo/multiples/dashboard']) {
+  for (const path of ['/', '/acceso', '/registro', '/privacidad', '/terminos-y-condiciones', '/demo/registro/aviso', '/demo/multiples/dashboard']) {
     await page.goto(path);
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a']).analyze();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
   }
 });
