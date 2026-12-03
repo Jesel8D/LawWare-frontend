@@ -1,16 +1,13 @@
 import { NextResponse } from 'next/server';
-import { auth0 } from '@/lib/auth/auth0';
+import { cookies } from 'next/headers';
 import { BackendError } from '@/lib/api/backend';
-import { AccessTokenError, AccessTokenErrorCode } from '@auth0/nextjs-auth0/errors';
 
 export async function accessToken(): Promise<string> {
-  if (!auth0) throw new BackendError(503, 'AUTH_NOT_CONFIGURED');
-  if (!await auth0.getSession()) throw new BackendError(401, 'UNAUTHENTICATED');
-  try { return (await auth0.getAccessToken()).token; }
-  catch (error) {
-    if (error instanceof AccessTokenError && [AccessTokenErrorCode.MISSING_SESSION, AccessTokenErrorCode.SESSION_EXPIRED, AccessTokenErrorCode.MISSING_REFRESH_TOKEN].includes(error.code as AccessTokenErrorCode)) throw new BackendError(401, 'UNAUTHENTICATED');
-    throw error;
-  }
+  const sessionCookie = (await cookies()).getAll()
+    .filter(cookie => cookie.name.toLowerCase().includes('better-auth'))
+    .map(cookie => `${cookie.name}=${cookie.value}`).join('; ');
+  if (!sessionCookie) throw new BackendError(401, 'UNAUTHENTICATED');
+  return sessionCookie;
 }
 export function apiError(error: unknown) {
   const status = error instanceof BackendError && [400,401,403,404,409,410,500,502,503].includes(error.status) ? error.status : 503;

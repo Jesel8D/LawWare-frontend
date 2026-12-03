@@ -1,19 +1,17 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import * as backend from '@/lib/api/backend';
+import { getHealth, BackendError } from '@/lib/api/backend';
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+it('consulta el estado del backend configurado', async () => {
+  vi.stubEnv('LAWWARE_BACKEND_URL', 'http://127.0.0.1:3001');
+  const fetcher=vi.fn().mockResolvedValue(Response.json({status:'ok'}));
+  vi.stubGlobal('fetch',fetcher);
+  await expect(getHealth()).resolves.toEqual({status:'ok'});
+  expect(fetcher).toHaveBeenCalledWith('http://127.0.0.1:3001/health',expect.objectContaining({cache:'no-store',redirect:'error'}));
 });
 
-it('mantiene todas las operaciones desconectadas aunque exista una URL del backend', async () => {
-  vi.stubEnv('LAWWARE_BACKEND_URL', 'http://127.0.0.1:3001');
-  const fetcher = vi.fn();
-  vi.stubGlobal('fetch', fetcher);
-
-  const { BackendError, ...operations } = backend;
-  for (const operation of Object.values(operations)) {
-    await expect((operation as () => Promise<unknown>)()).rejects.toEqual(new BackendError(503, 'BACKEND_DISCONNECTED'));
-  }
-  expect(fetcher).not.toHaveBeenCalled();
+it('informa cuando falta la URL de backend', async () => {
+  vi.stubEnv('LAWWARE_BACKEND_URL', '');
+  await expect(getHealth()).rejects.toEqual(new BackendError(503,'BACKEND_NOT_CONFIGURED'));
 });

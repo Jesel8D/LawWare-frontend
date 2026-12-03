@@ -31,6 +31,14 @@ test('navegación por teclado y diseño móvil sin desbordamiento', async ({ pag
   await page.goto('/demo/registro/aviso'); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   await page.goto('/demo/multiples/dashboard'); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
+test('refluye sin desplazamiento horizontal al 200 por ciento', async ({page})=>{
+  await page.setViewportSize({width:640,height:900});
+  for(const path of ['/','/registro','/demo/registro/aviso']){
+    await page.goto(path);
+    await expect(page.getByRole('heading',{level:1}).first()).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+  }
+});
 test('sin sesión real la identidad está cerrada y el acceso no está configurado', async ({ request }) => {
   expect((await request.get('/api/identity')).status()).toBe(503); expect((await request.get('/auth/login')).status()).toBe(503);
   expect((await request.get('/api/vertical/bootstrap')).status()).toBe(503);

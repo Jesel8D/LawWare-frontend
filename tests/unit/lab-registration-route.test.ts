@@ -7,7 +7,6 @@ const { labRegistrationMock, accessTokenMock, validOriginMock } = vi.hoisted(() 
 
 vi.mock('@/lib/api/backend', () => ({ labRegistration:labRegistrationMock }));
 vi.mock('@/lib/api/vertical', () => ({ accessToken:accessTokenMock, apiError:() => Response.json({error:'ERROR'},{status:503}), validOrigin:validOriginMock }));
-vi.mock('@/lib/auth/auth0', () => ({ authConfigured:() => true }));
 
 import { POST } from '@/app/api/lab-registration/route';
 
@@ -20,8 +19,15 @@ function request(body:unknown, cookie=`lawware_lab_preregistration=${token}`) {
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
 describe('guardado de aceptación legal del registro', () => {
+  it('no firma aceptaciones con un secreto débil', async () => {
+    vi.stubEnv('NODE_ENV','development'); vi.stubEnv('LAWWARE_PRIVACY_LAB','1'); vi.stubEnv('LAWWARE_OPEN_ACADEMIC_REGISTRATION','1'); vi.stubEnv('LAWWARE_LAB_ENV','integrado'); vi.stubEnv('LAWWARE_LEGAL_ACCEPTANCE_SECRET','corto');
+    const response=await POST(request({action:'accept-legal',acepta_aviso:true,acepta_terminos:true}));
+    expect(response.status).toBe(503);
+    expect(labRegistrationMock).not.toHaveBeenCalled();
+  });
+
   it('rechaza la vinculación si la sesión no tiene aceptación firmada', async () => {
-    vi.stubEnv('NODE_ENV','development'); vi.stubEnv('LAWWARE_PRIVACY_LAB','1'); vi.stubEnv('LAWWARE_OPEN_ACADEMIC_REGISTRATION','1'); vi.stubEnv('LAWWARE_LAB_ENV','integrado'); vi.stubEnv('AUTH0_SECRET','test signing key');
+    vi.stubEnv('NODE_ENV','development'); vi.stubEnv('LAWWARE_PRIVACY_LAB','1'); vi.stubEnv('LAWWARE_OPEN_ACADEMIC_REGISTRATION','1'); vi.stubEnv('LAWWARE_LAB_ENV','integrado'); vi.stubEnv('LAWWARE_LEGAL_ACCEPTANCE_SECRET','test signing key with enough entropy for testing');
     labRegistrationMock.mockResolvedValue({ confirmado:true, aviso:notice });
     const response = await POST(request({action:'link'}));
     expect(response.status).toBe(409);
@@ -31,7 +37,7 @@ describe('guardado de aceptación legal del registro', () => {
   });
 
   it('firma la aceptación solo después de la confirmación del aviso y la usa al vincular', async () => {
-    vi.stubEnv('NODE_ENV','development'); vi.stubEnv('LAWWARE_PRIVACY_LAB','1'); vi.stubEnv('LAWWARE_OPEN_ACADEMIC_REGISTRATION','1'); vi.stubEnv('LAWWARE_LAB_ENV','integrado'); vi.stubEnv('AUTH0_SECRET','test signing key');
+    vi.stubEnv('NODE_ENV','development'); vi.stubEnv('LAWWARE_PRIVACY_LAB','1'); vi.stubEnv('LAWWARE_OPEN_ACADEMIC_REGISTRATION','1'); vi.stubEnv('LAWWARE_LAB_ENV','integrado'); vi.stubEnv('LAWWARE_LEGAL_ACCEPTANCE_SECRET','test signing key with enough entropy for testing');
     accessTokenMock.mockResolvedValue('access-token-test');
     labRegistrationMock.mockResolvedValueOnce({confirmado:true,aviso:notice}).mockResolvedValueOnce({confirmado:true,aviso:notice}).mockResolvedValueOnce({estado:'ACTIVO'});
     const accepted = await POST(request({action:'accept-legal',acepta_aviso:true,acepta_terminos:true}));
@@ -43,6 +49,9 @@ describe('guardado de aceptación legal del registro', () => {
     const cookie = `lawware_lab_preregistration=${token}; ${setCookie.split(';')[0]}`;
     const linked = await POST(request({action:'link'},cookie));
     expect(linked.status).toBe(200);
-    expect(labRegistrationMock).toHaveBeenLastCalledWith('link',token,{acepta_legal:true},'access-token-test');
+    const linkCall=labRegistrationMock.mock.calls.at(-1);
+    expect(linkCall?.slice(0,2)).toEqual(['link',token]);
+    expect(linkCall?.[2]).toMatchObject({acepta_legal:true,aceptacion_firmada:setCookie.split(';')[0]!.slice('lawware_lab_legal_acceptance='.length)});
+    expect(linkCall?.[3]).toBe('access-token-test');
   });
 });

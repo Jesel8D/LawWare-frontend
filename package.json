@@ -14,7 +14,6 @@
   },
   "type": "module",
   "dependencies": {
-    "@auth0/nextjs-auth0": "4.33.0",
     "lucide-react": "1.73.0",
     "next": "16.4.6",
     "react": "19.3.1",
@@ -41,5 +40,8 @@
   "private": true,
   "engines": {
     "node": ">=24.15.0 <25"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0"
   }
 }

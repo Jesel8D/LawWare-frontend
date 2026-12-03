@@ -26,7 +26,7 @@ export function AuthDemoForm({ register }: { register: boolean }) {
 
   return (
     <form className={styles.form} onSubmit={submit} autoComplete="off" aria-describedby="demo-form-notice">
-      <p className={styles.demoNotice} id="demo-form-notice">Modo demo. Usa datos de ejemplo. Las entradas se quedan en esta pantalla.</p>
+      <p className={styles.demoNotice} id="demo-form-notice">Modo demo: no uses datos personales ni contraseñas reales. Este formulario no crea cuentas ni guarda los datos; al continuar, los campos se borran.</p>
       {register && (
         <div className={styles.fieldRow}>
           <label>Nombre<input required placeholder="Alex" /></label>

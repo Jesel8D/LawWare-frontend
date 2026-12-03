@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { labRegistration } from '@/lib/api/backend';
 import { accessToken, apiError, validOrigin } from '@/lib/api/vertical';
-import { authConfigured } from '@/lib/auth/auth0';
 
 const name = 'lawware_lab_preregistration';
 const legalAcceptanceName = 'lawware_lab_legal_acceptance';
@@ -13,16 +12,16 @@ const unavailable = () => NextResponse.json({ error:'SERVICE_UNAVAILABLE' }, { s
 type RegistrationSession = { confirmado?:boolean; aviso?:{id_aviso:string;version:string} };
 type LegalAcceptance = { sessionHash:string; noticeId:string; noticeVersion:string; termsVersion:string; acceptedAt:number };
 function acceptanceValue(secret:string, aviso:{id_aviso:string;version:string}) {
-  const signingKey = process.env.AUTH0_SECRET;
-  if (!signingKey) throw new Error('LEGAL_ACCEPTANCE_SIGNING_UNAVAILABLE');
+  const signingKey = process.env.LAWWARE_LEGAL_ACCEPTANCE_SECRET;
+  if (!signingKey || signingKey.length < 32) throw new Error('LEGAL_ACCEPTANCE_SIGNING_UNAVAILABLE');
   const payload:LegalAcceptance = { sessionHash:createHash('sha256').update(secret).digest('hex'), noticeId:aviso.id_aviso, noticeVersion:aviso.version, termsVersion, acceptedAt:Date.now() };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = createHmac('sha256', signingKey).update(encoded).digest('base64url');
   return `${encoded}.${signature}`;
 }
 function hasValidAcceptance(value:string|undefined, secret:string, aviso:{id_aviso:string;version:string}|undefined) {
-  const signingKey = process.env.AUTH0_SECRET;
-  if (!value || !signingKey || !aviso) return false;
+  const signingKey = process.env.LAWWARE_LEGAL_ACCEPTANCE_SECRET;
+  if (!value || !signingKey || signingKey.length < 32 || !aviso) return false;
   const [encoded, signature, extra] = value.split('.');
   if (!encoded || !signature || extra !== undefined) return false;
   const expected = createHmac('sha256', signingKey).update(encoded).digest();
@@ -41,12 +40,11 @@ export async function GET(request: NextRequest) {
   if (!enabled()) return unavailable();
   const secret = request.cookies.get(name)?.value;
   if (!secret && process.env.LAWWARE_LAB_ENV === 'integrado') {
-    if(!authConfigured())return unavailable();
     try { await labRegistration('readiness',''); } catch (error) { return apiError(error); }
   }
   if (!secret) {
     const response = NextResponse.json({ estado:'PREPARADO' }, { headers:{ 'Cache-Control':'no-store' } });
-    response.cookies.set(name, randomBytes(32).toString('base64url'), { httpOnly:true, sameSite:'lax', secure:false, path:'/api/lab-registration', maxAge:86400 });
+    response.cookies.set(name, randomBytes(32).toString('base64url'), { httpOnly:true, sameSite:'lax', secure:false, path:'/api', maxAge:86400 });
     return response;
   }
   try {
@@ -70,17 +68,17 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error:'INVALID_INPUT' }, { status:400 });
   try {
     if (parsed.data.action === 'accept-legal') {
-      if (!process.env.AUTH0_SECRET) return unavailable();
+      if (!process.env.LAWWARE_LEGAL_ACCEPTANCE_SECRET || process.env.LAWWARE_LEGAL_ACCEPTANCE_SECRET.length < 32) return unavailable();
       const current = await labRegistration('session', secret) as RegistrationSession;
       if (!current.confirmado || !current.aviso) return NextResponse.json({ error:'LEGAL_ACCEPTANCE_REQUIRED' }, { status:409 });
       const response = NextResponse.json({ estado:'ACEPTACION_REGISTRADA' }, { headers:{ 'Cache-Control':'no-store' } });
-      response.cookies.set(legalAcceptanceName, acceptanceValue(secret, current.aviso), { httpOnly:true, sameSite:'lax', secure:false, path:'/api/lab-registration', maxAge:86400 });
+      response.cookies.set(legalAcceptanceName, acceptanceValue(secret, current.aviso), { httpOnly:true, sameSite:'lax', secure:false, path:'/api', maxAge:86400 });
       return response;
     }
     if (parsed.data.action === 'link') {
       const current = await labRegistration('session', secret) as RegistrationSession;
       if (!current.confirmado || !hasValidAcceptance(request.cookies.get(legalAcceptanceName)?.value, secret, current.aviso)) return NextResponse.json({ error:'LEGAL_ACCEPTANCE_REQUIRED' }, { status:409 });
-      const result = await labRegistration('link', secret, { acepta_legal:true }, await accessToken());
+      const result = await labRegistration('link', secret, { acepta_legal:true, aceptacion_firmada:request.cookies.get(legalAcceptanceName)?.value }, await accessToken());
       const response = NextResponse.json(result, { headers:{ 'Cache-Control':'no-store' } });
       response.cookies.delete(legalAcceptanceName);
       return response;
