@@ -5,11 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Brand } from '@/components/layout/site-header';
-import { AuthDemoForm } from './auth-demo-form';
 import styles from './auth-screen.module.css';
 
-export function AuthScreen({ mode, demo }: { mode: 'login' | 'register'; demo: boolean }) {
-  const register = mode === 'register';
+export function AuthScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,11 +40,11 @@ export function AuthScreen({ mode, demo }: { mode: 'login' | 'register'; demo: b
         </div>
         <Image
           className={styles.mascot}
-          src={register ? '/warry/bienvenida.webp' : '/warry/nucleo.webp'}
+          src="/warry/nucleo.webp"
           width={960}
           height={960}
           sizes="(max-width: 760px) 220px, (max-width: 1200px) 40vw, 520px"
-          alt={register ? 'Warry te da la bienvenida a LawWare' : 'Warry, el armadillo robótico con núcleo brillante'}
+          alt="Warry, el armadillo robótico con núcleo brillante"
           loading="eager"
         />
       </aside>
@@ -54,30 +52,23 @@ export function AuthScreen({ mode, demo }: { mode: 'login' | 'register'; demo: b
       <section className={styles.formPanel} aria-labelledby="auth-title">
         <div className={styles.content}>
           <Link href="/" className={styles.backLink}><ArrowLeft size={14} aria-hidden="true" /> Volver al inicio</Link>
-          <h1 id="auth-title">{register ? 'Crea tu cuenta' : 'Qué bueno verte de nuevo'}</h1>
+          <h1 id="auth-title">Qué bueno verte de nuevo</h1>
           <p className={styles.description}>
-            {register ? 'Empieza hoy tu ruta de aprendizaje.' : 'Continúa construyendo tu criterio digital.'}
+            Continúa construyendo tu criterio digital.
           </p>
 
-          {demo ? <AuthDemoForm register={register} /> : register ? (
-            <p className={styles.demoNotice} role="status">
-              Para crear una cuenta, primero revisa el aviso de privacidad y las condiciones de uso.
-            </p>
-          ) : (
-            <form className={styles.form} onSubmit={signIn}>
+          <form className={styles.form} onSubmit={signIn}>
               <label htmlFor="lawware-email">Correo electrónico</label>
               <input id="lawware-email" type="email" autoComplete="email" maxLength={320} required value={email} onChange={event=>setEmail(event.target.value)} />
               <label htmlFor="lawware-password">Contraseña</label>
               <input id="lawware-password" type="password" autoComplete="current-password" minLength={12} maxLength={128} required value={password} onChange={event=>setPassword(event.target.value)} />
               {message && <p role="alert" className={styles.demoNotice}>{message}</p>}
               <button className="button button-primary" type="submit" disabled={busy}>{busy?'Iniciando sesión…':'Iniciar sesión'}</button>
-            </form>
-          )}
+          </form>
 
           <div className={styles.switchPanel}>
             <p>
-              {register ? '¿Ya tienes una cuenta?' : '¿Aún no tienes una cuenta?'}{' '}
-              <Link href={register ? '/acceso' : '/registro'}>{register ? 'Inicia sesión' : 'Regístrate gratis'}</Link>
+              ¿Aún no tienes una cuenta? <Link href="/registro">Regístrate gratis</Link>
             </p>
           </div>
         </div>
