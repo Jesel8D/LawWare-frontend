@@ -1,29 +1,34 @@
-# Arquitectura y matriz de capacidades
+# Arquitectura y estado de integración
 
-## Límites
+Next.js App Router organiza rutas públicas, vistas autenticadas y adaptadores BFF. El frontend no se conecta directamente a PostgreSQL. Los BFF validan entradas, limitan las rutas y reenvían cookies al backend; la autenticación y la autorización se verifican en el servidor.
 
-Next.js App Router organiza rutas públicas, pantallas visuales de desarrollo y adaptadores de servidor. `features/privacy` y `features/dashboard` agrupan comportamientos, `components` aporta elementos compartidos y `lib/api` valida respuestas. El frontend nunca consulta PostgreSQL. El cliente Auth0 oficial mantiene la sesión y obtiene el access token en servidor; `/api/identity` llama al backend y nunca devuelve el token. El endpoint de access token del SDK se deshabilita. El usuario informó un recorrido real de Auth0; el token y el 200 de identidad no se inspeccionaron directamente.
+## Recorrido actual
 
-La demostración solo funciona si `NODE_ENV=development` y `LAWWARE_DEMO=1`. Los escenarios son constantes sintéticas y la URL selecciona solo una vista: no crea una sesión y nunca autoriza operaciones. Las rutas reales usan el BFF con sesión y capacidades del backend; sin ellas no muestran datos. El backend verifica permisos en cada operación; el BFF comprueba origen en escrituras.
+1. `/acceso` llama al BFF de Better Auth con correo y contraseña. La sesión vive en cookie HTTP-only; la página consulta el estado de la cuenta y dirige cuentas activas o pendientes.
+2. `/registro` presenta el aviso simplificado desde el backend, registra solo las decisiones requeridas, exige aceptar aviso y términos, y envía los datos de registro una vez que el backend confirma esos pasos.
+3. El backend enlaza la identidad con un prerregistro válido. Las cuentas nuevas permanecen pendientes hasta activación autorizada; el frontend no asigna roles.
+4. Las vistas de aprendizaje, dilemas y administración consumen APIs mediante BFF. Cada operación protegida depende de la sesión y capacidades del backend.
+5. `/demo/*` usa datos estáticos de desarrollo y se mantiene aislado de las rutas reales.
 
-## Matriz de consolidación
+## Estado comprobado en este espacio
 
-| Capacidad | Backend actual | Frontend y estado |
+| Área | Código | Servicio actualmente activo |
 |---|---|---|
-| Salud del proceso | `GET /health` | Integración local real mediante `/api/health`; no comprueba proveedores. |
-| Usuario activo | `GET /api/v1/auth/me`, Auth0 y PostgreSQL necesarios | Adaptador servidor implementado; respuesta 200 real no capturada directamente. |
-| Inicio de sesión | Verificación de tokens implementada con SDK | Login y logout reales informados por el usuario; token no inspeccionado. |
-| Aviso vigente | Endpoint experimental deshabilitado | Indisponible; presentación no registrada. |
-| Presentación, decisiones, vinculación, historial y revocación | Endpoints inexistentes | Recorrido sintético; envío y confirmación deshabilitados. |
-| Cuenta no activa y registro | `/auth/me` devuelve 403 sin distinguir motivo | Escenarios visuales; transición y consulta específica pendientes. |
-| Roles/permisos efectivos | Endpoint experimental basado en PostgreSQL | BFF y navegación implementados; SQL propuesto y aislamiento de dos usuarios pendientes de aprobación. |
-| Aprendizaje | Módulos, lecciones y avance experimentales | El usuario informó recorrido real; PostgreSQL confirmó avance en laboratorio desechable. |
-| Contenido y administración | Sin operaciones implementadas | Navegación basada en permiso; acciones deshabilitadas. |
+| Landing y navegación pública | Conservados | Frontend local activo. La landing no registra actividad académica. |
+| Inicio de sesión | BFF y backend local implementados | No se puede confirmar login: backend y PostgreSQL no están ejecutándose aquí. |
+| Registro y aceptación legal | BFF, validación de aceptación y esquema candidato implementados | La ruta de registro responde `503` sin laboratorio y aviso vigente. |
+| Aprendizaje, dilemas y evaluaciones | BFF y vistas conectadas | Requieren sesión, permisos y catálogo en PostgreSQL. |
+| Administración | BFF y operaciones de backend | Requiere cuenta administrativa existente y capacidades válidas. |
+| Demo visual | Rutas aisladas `/demo/*` | Solo datos sintéticos; nunca es una cuenta real. |
 
-SQL define `rol`, `permiso`, `usuario_rol` y `rol_permiso`, pero no fija códigos de roles de aplicación en el esquema examinado. `lawware_app`, `lawware_editor_service` y otros son roles técnicos PostgreSQL, no equivalencias de perfiles de interfaz. Un usuario puede acumular capacidades; no se selecciona un rol principal.
+Las pruebas unitarias y E2E usan respuestas simuladas para varios flujos. Las comprobaciones de PostgreSQL anteriores usaron un clúster temporal aislado; no verifican la base ni la red de este espacio. El modo de autenticación local está restringido al laboratorio de desarrollo y la migración v2.2 permanece candidata.
 
-Escenarios sin capacidades (visitante, pendiente, bloqueado, inactivo, anonimizado, errores) no muestran aprendizaje, gestión ni administración. Estudiante muestra aprendizaje; gestión muestra contenido; administración muestra supervisión; múltiples muestra la unión. Estas reglas solo controlan la demostración.
+## Requisitos que faltan para uso real
 
-## Pendientes transversales
+- Conectar una base PostgreSQL autorizada, persistente y respaldada; revisar y aprobar la migración candidata antes de aplicarla.
+- Configurar los pools y secretos mediante el gestor de secretos del entorno de ejecución, con TLS y roles mínimos.
+- Proporcionar el aviso institucional vigente y finalidades aprobadas; sin ellos el registro debe seguir detenido.
+- Definir y operar verificación del correo, recuperación de acceso y activación administrativa.
+- Ejecutar las pruebas integrales con dos cuentas autorizadas, cierre de sesión, acceso y aislamiento; después desplegar y revisar seguridad y monitoreo.
 
-Backend debe definir APIs de prerregistro y consentimiento, estado distinguible, semántica definitiva de permisos, vinculación y registro seguro de errores. La salida 401 del SDK backend puede incluir error de JWKS y 403 combina usuario inexistente/no activo; ninguno define por sí solo un alta. `app.user_id` no constituye identidad fuerte. Revisar Auth0 real, CORS, RLS y pool, TLS y auditoría externa antes de producción.
+No se ha desplegado a Vercel o Render ni se ha aprobado el uso con personas reales. Las pruebas locales y los mocks no sustituyen esa configuración.

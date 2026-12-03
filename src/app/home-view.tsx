@@ -13,7 +13,7 @@ export function HomeView({ demo, student = false }: { demo: boolean; student?: b
   const primaryHref = student ? modulesHref : '/registro';
   const stats = [
     [topics.length, 'Áreas temáticas'],
-    [Object.keys(scenarios).length, 'Escenarios de demo'],
+    ...(demo ? [[Object.keys(scenarios).length, 'Escenarios visuales'] as const] : []),
     [registrationSteps.length, 'Pasos de registro'],
     [1, 'Caso interactivo'],
   ] as const;

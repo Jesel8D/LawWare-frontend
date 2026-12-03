@@ -1,11 +1,18 @@
 # Pruebas y pendientes
 
-Ejecutar con Node 24: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run test:production`, `npm run test:e2e`. Playwright necesita Chromium (`npx playwright install chromium`) o `PLAYWRIGHT_CHROME_PATH` apuntando a Chrome. E2E arranca Next en 127.0.0.1:3210 con demostración; no necesita Auth0 ni base de datos.
+Requiere Node.js 24.15 o posterior. Ejecuta npm ci, npm run typecheck, npm run lint, npm test, npm run build y npm run test:e2e -- --workers=1. Playwright necesita Chromium (npx playwright install chromium) o PLAYWRIGHT_CHROME_PATH apuntando a Chrome.
 
-En esta etapa, las pruebas unitarias comprueban que el frontend no envía solicitudes a LawWare-backend, incluso si hay una URL configurada. Las pruebas de componentes simulan las respuestas de las rutas locales.
+## Resultado actual
 
-Las pruebas unitarias cubren decisiones explícitas, navegación de capacidades múltiples, bloqueo de opciones y errores de API. Las pruebas de navegador cubren recorrido, estados, rutas sensibles, teclado, viewport móvil, ausencia de desbordamiento y reglas automáticas esenciales axe WCAG 2 A/AA y 2.1 A en tres vistas. No constituyen una auditoría completa de accesibilidad ni garantizan todos los contrastes, lectores de pantalla o tamaños.
+- Frontend: 17 archivos de pruebas unitarias y 36 pruebas pasaron; typecheck, lint y build pasaron.
+- E2E: el recorrido demo, landing responsiva, rutas protegidas, privacidad, separación de demo respecto del acceso real y revisión axe mostraron 10 casos aprobados. Tres pruebas quedaron omitidas por configuración de entorno. Playwright se quedó activo después de mostrar los resultados y hubo que interrumpirlo; esta ejecución no se considera cierre limpio de toda la suite. La prueba E2E enfocada de separación de demo pasó.
+- Backend: 44 pruebas pasaron y 20 se omitieron por depender de otras bases o servicios. Tres comprobaciones de autenticación consultaron un PostgreSQL temporal aislado.
+- La migración v2.2 y la propuesta de activación se aplicaron a una base temporal desechable. No se migró ni se consultó una base real.
 
-Resultados de la auditoría local del 30 de noviembre de 2026: typecheck y lint aprobados; 30 pruebas unitarias aprobadas. El build con Webpack en una copia aislada generó las rutas; emitió dos advertencias del SDK oficial Auth0 por una dependencia dinámica. La integración de servicios aislada confirmó health 200, sesión ausente 401/503; el guard de producción confirmó 404 para demo. Playwright con Chrome instalado aprobó 10 pruebas con administración y dilemas activados; omitió la prueba que requiere una base persistente de Privacy. Los detalles están en `LawWare-context/reports/MVP_INTEGRADO_LOCAL_2026-11-30.md`. El recorrido académico y de dilemas con Auth0 real se confirmó manualmente con anterioridad; el registro de una identidad nueva sigue pendiente. Las propuestas SQL siguen sin aprobarse y no existe aprobación de producción.
+Las pruebas de componentes usan respuestas simuladas. E2E sirve la aplicación con LAWWARE_DEMO=1 para verificar que el material visual quede aislado: /acceso y /registro siguen presentando las rutas reales. Ninguna prueba crea cuentas de personas ni acredita persistencia real.
 
-Actualización del cierre de registro (30 de noviembre de 2026): la versión final de unit tests pasó con 13 archivos y 31 pruebas. `npm run test:e2e` pasó 10 pruebas, incluidas vistas administrativas/dilemas con BFF simulado; `privacy-lab` permaneció omitida porque necesita backend y base persistente. Se seleccionó Chrome instalado con `PLAYWRIGHT_CHROME_PATH`. La prueba de Auth0 real con identidad nueva que ejercite autorregistro automático todavía requiere aceptación manual. Ver [reporte de cierre](../../../LawWare-context/reports/CIERRE_REGISTRO_PRIVACIDAD_2026-11-30.md).
+## Pendientes de integración
+
+No hay PostgreSQL ni backend escuchando en este espacio. La ruta /api/lab-registration responde 503 hasta configurar el laboratorio y servir un aviso vigente desde la base. La migración v2.2 es candidata; el aviso disponible es sintético y no está aprobado para recolección. Las cuentas nuevas requieren activación administrativa y no se verifica la propiedad del correo. No hay despliegue ni aprobación para uso con personas reales.
+
+Los resultados históricos de noviembre y las pruebas anteriores con Auth0 se conservan como evidencia de esa etapa; no describen el flujo actual de correo y contraseña. Consulte [arquitectura actual](../architecture/ARQUITECTURA.md) y [el informe de autenticación local](../../../LawWare-context/reports/AUTENTICACION_LOCAL_2026-12-02.md).

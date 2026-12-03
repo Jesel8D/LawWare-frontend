@@ -1,18 +1,16 @@
 # Sistema visual y rutas
 
-Identidad de tonos verdes y neutros, acentos lavanda y melocotón, tipografía de sistema con títulos serif, jerarquía editorial y controles visibles. Tokens en `src/app/globals.css`. No se cargan fuentes externas. Tarjetas, botones, encabezado, sidebar, mensajes, formularios y estados vacíos comparten estilos; las áreas de estudiante, contenido y administración presentan información distinta. Existe enlace para saltar al contenido, etiquetas para los radios, foco visible y disposición adaptable.
+La landing existente conserva el encabezado, la presentación de Warry, las áreas temáticas, el caso interactivo, la llamada a registro y el enlace de privacidad. El resto de vistas se mantiene en sus rutas; retirar el formulario simulado de acceso no elimina el recorrido visual, que está separado bajo `/demo`.
 
-| Ruta | Estado |
+| Ruta | Comportamiento actual |
 |---|---|
-| `/` | Bienvenida e introducción. |
-| `/acceso` | Auth0 preparado; botón real deshabilitado si no está configurado. |
-| `/registro` | Explicación; alta real deshabilitada. |
-| `/privacidad/aviso` | Sin contenido legal real; enlace al ejemplo en desarrollo. |
-| `/demo/registro/aviso` | Flujo visual de aviso, finalidad, revisión y vinculación. |
-| `/demo/{escenario}/{seccion}` | Panel sintético con navegación por capacidades. |
-| `/dashboard`, `/aprendizaje`, `/aprendizaje/{id}`, `/aprendizaje/leccion/{id}` | UI real experimental con BFF; requiere backend, SQL aprobado y sesión Auth0. |
-| `/contenido`, `/administracion`, `/cuenta` | Espacios reales con navegación por permisos; acciones de gestión pendientes. |
-| `/cuenta/aviso` | Consulta autorizada de aviso configurado; no registra presentación. |
-| `/api/health`, `/api/identity` | Adaptadores de servidor; ver contratos. |
+| `/` | Landing y caso interactivo del frontend. El contenido de esta página no se guarda como actividad de una cuenta. |
+| `/modulos` | Catálogo consultado mediante el backend cuando hay sesión y permisos. |
+| `/acceso` | Formulario real de correo y contraseña; comunica errores si el BFF o el backend no están disponibles. |
+| `/registro` | Flujo real de laboratorio: aviso vigente, decisiones requeridas, aceptación de aviso y términos, cuenta pendiente. Se bloquea si falta un servicio o aviso vigente. |
+| `/privacidad`, `/privacidad/aviso`, `/cuenta/aviso` | Lectura de avisos servidos por backend. No se presenta el aviso sintético como texto institucional. |
+| `/dashboard`, `/aprendizaje`, `/aprendizaje/{id}`, `/aprendizaje/leccion/{id}`, `/dilemas`, `/evaluaciones` | Vistas conectadas a las APIs del backend; requieren sesión, permisos y contenido disponible. |
+| `/administracion`, `/administracion/usuarios`, `/administracion/dilemas` | Herramientas conectadas sujetas a capacidades autorizadas por backend. |
+| `/demo/*` | Escenarios y formularios exclusivamente sintéticos; no persisten datos ni otorgan permisos. |
 
-Secciones sintéticas: `dashboard`, `aprendizaje`, `dilemas`, `evaluaciones`, `contenido`, `administracion`, `cuenta`. El acceso visual directo comprueba la capacidad del escenario; no es una política de seguridad. Cuenta contiene tarjetas futuras de historial y revocación con acciones deshabilitadas; las operaciones reales, su carga y reintentos están pendientes del backend.
+La disponibilidad visual de una ruta no significa que la API o la base estén configuradas. Los accesos directos a vistas protegidas se validan en backend; ocultar un enlace en la interfaz no sustituye autorización.

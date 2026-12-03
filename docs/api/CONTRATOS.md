@@ -1,29 +1,22 @@
-# Contratos de integración
+# Contratos de integración actuales
 
-El backend de referencia está en una rama local todavía sin commit. Contratos inspeccionados en su código:
+El frontend solo se conecta al backend desde rutas BFF de Next.js. Nunca se conecta directamente a PostgreSQL ni expone cookies de autenticación a JavaScript.
 
-El [contrato full stack propuesto](CONTRATO_FULL_STACK_PROPUESTO.md) es una copia idéntica de la versión de la rama backend. Incluye propuestas pendientes; el endpoint experimental de aviso está deshabilitado. Ambas copias deben revisarse juntas.
-
-| Endpoint | Respuesta comprobada en código | Uso |
+| Ruta frontend | Backend | Propósito |
 |---|---|---|
-| `GET /health` | `200 {"status":"ok"}` | `/api/health` lo consulta desde servidor; prueba local ejecutada. |
-| `GET /api/v1/auth/me` | `200 {"id_usuario":"<uuid>","estado":"ACTIVO"}`; 401, 403, 503, 500 según error | `/api/identity` obtiene access token desde SDK en servidor y valida forma; sin proveedor devuelve 503. El recorrido real fue informado por el usuario; el 200 no se capturó directamente. |
-| Capacidades, módulos, lecciones y avance | Ver `LawWare-backend/docs/api/ENDPOINTS.md` | BFF `/api/vertical/*`; recorrido real informado por el usuario con SQL candidato no aprobado. |
-| Aviso vigente | Endpoint experimental deshabilitado: 503 | Sin consulta ni registro de presentación o consentimiento. |
+| POST /api/auth/sign-in/email, POST /api/auth/sign-up/email, POST /api/auth/sign-out, GET /api/auth/get-session | /api/v1/authentication/* | Better Auth con correo, contraseña y cookie de sesión. El alta está cerrada si el backend no habilita registro y validación legal. |
+| GET/POST /api/lab-registration | /api/v1/privacy/lab/* | Presentación de aviso, decisiones, aceptación firmada y enlace del prerregistro. Requiere entorno de laboratorio activo y aviso vigente. |
+| GET /api/session/status, GET /api/identity | /api/v1/auth/status, /api/v1/auth/me | Estado de cuenta e identidad interna desde sesión autenticada. |
+| /api/vertical/* | /api/v1/academic/* | Módulos, lecciones, avance y evaluaciones, protegidos por sesión y capacidades. |
+| /api/admin/*, /api/dilemmas/* | /api/v1/admin/*, /api/v1/dilemmas/* | Administración y dilemas con permisos confirmados por backend. |
+| /api/privacy/notices, /api/lab-notice | /api/v1/privacy/notices/current | Lectura del aviso vigente. No inventa contenido si el backend no lo entrega. |
 
-Los errores del backend tienen `error` y `requestId`; 401 puede abarcar indisponibilidad JWKS y 403 incluye ausencia o estado no activo. El adaptador no decide registrar usuarios al recibir esos errores. La URL de backend no se expone mediante variables `NEXT_PUBLIC`; no se devuelve el token al navegador.
+Los BFF de autenticación limitan rutas, comprueban el origen en escrituras, aplican tamaño máximo al cuerpo, reenvían solo cookies permitidas y no pasan IP o agente de usuario al backend. Las rutas protegidas sin sesión responden con error de autenticación; conocer una URL no concede permisos.
 
-`/api/identity` devuelve códigos genéricos `UNAUTHENTICATED`, `FORBIDDEN`, `BACKEND_ERROR`, `INVALID_BACKEND_RESPONSE` e `IDENTITY_UNAVAILABLE` para 401, 403, 500, 502 y 503, respectivamente. Otros errores del SDK o de red se tratan como 503 sin exponer detalles. El cliente no sigue redirecciones del backend; sus respuestas no se almacenan en caché. Configurar la misma audiencia de API en ambos servicios, distinta del client ID, y probar emisor/algoritmo/tokens en un tenant autorizado antes de afirmar compatibilidad real.
+## Estado observado
 
-## Propuestas, no endpoints implementados
+El código incluye las rutas BFF y sus contratos, pero ahora no hay backend ni PostgreSQL escuchando en este espacio. /api/lab-registration responde 503 y las APIs protegidas responden 401 sin sesión. Las pruebas de componentes y algunos E2E usan datos simulados; no demuestran persistencia real.
 
-Deben acordarse semántica, esquemas, autenticación, idempotencia, retención y auditoría antes de implementación:
+La autenticación está implementada en la rama de trabajo del backend. La migración v2.2 sigue candidata y no se ha aplicado a la base autorizada. El texto vigente del aviso institucional, la verificación de correo y la activación operacional de cuentas requieren configuración antes de recolectar datos.
 
-- Inicio y consulta de prerregistro mediante sesión segura sin exponer secretos.
-- Acordar y aprobar el uso del aviso vigente y sus finalidades; el endpoint experimental está deshabilitado.
-- Registrar presentación; registrar explícitamente decisiones por finalidad en transacción y recibir resultado confirmado.
-- Consultar estado de cuenta de manera segura sin deducirlo de 401/403; vincular tras verificación.
-- Revisar y aprobar los permisos efectivos y sus códigos; el endpoint experimental une roles activos sin confiar en valores del cliente.
-- Consultar historial y solicitar revocación parcial vinculada a la decisión original.
-
-Ningún ejemplo de finalidad, aviso o permiso visual es un contrato legal o código de rol definitivo. No existe aprobación para recolección real.
+Los documentos anteriores de esta carpeta describen contratos propuestos o etapas históricas. La fuente del contrato actual es el código del frontend y [los endpoints del backend](../../../LawWare-backend/docs/api/ENDPOINTS.md).
